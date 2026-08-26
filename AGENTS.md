@@ -11,7 +11,7 @@ This file is the harness-agnostic map. Cursor also reads `.cursor/rules/j-stack.
 3. Deeper refs: scripts and `references/` files load only when the playbook points at them.
 4. Isolated work: launch a `.cursor/agents/` subagent when the parent would drown in grep output or when a second pair of eyes is the point.
 
-Do **not** invoke `/j-sprint` for a one-line fix. Do **not** load `/j-security` for a CSS tweak. Do **not** load `/j-office-hours` when the ticket is already scoped.
+Do **not** invoke `/j-sprint` for a one-line fix. Do **not** load `/j-security` for a CSS tweak. Do **not** load `/j-office-hours` when the ticket is already scoped. If the user only wants to talk to one agent, that is `/j-chief`.
 
 ## Sprint
 

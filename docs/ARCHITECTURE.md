@@ -28,13 +28,16 @@ User request
     │
     ▼
 Dispatcher (.cursor/rules/j-stack.mdc, always on, small)
-    │  match against catalog.json
+    │  match against catalog.json / TEAM.md
     │
     ├── nothing     → generalist handles it
+    ├── /j-chief    → user talks only to the operator; chief routes others
     ├── skill       → load one .agents/skills/<id>/SKILL.md
     └── subagent    → Task with .cursor/agents/<id>.md
                           returns a summary
 ```
+
+`/j-chief` is optional. When `TEAM.md` says the front door is the chief, specialists do not address the user — they report to the operator. `/j-sprint` is a one-shot pipeline; the chief is the persistent operator.
 
 Skills are **playbooks** (how to do the job). Subagents are **isolated workers** (do the job off to the side). A skill may tell the parent to launch a subagent; it should not duplicate a 20-page prompt in both places.
 

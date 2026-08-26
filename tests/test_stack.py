@@ -141,8 +141,11 @@ class ClaudePluginTests(unittest.TestCase):
             self.assertTrue((dest / "CLAUDE.md").is_file())
             self.assertTrue((dest / "AGENTS.md").is_file())
             self.assertTrue((dest / ".claude" / "skills" / "j-office-hours" / "SKILL.md").is_file())
+            self.assertTrue((dest / ".claude" / "skills" / "j-chief" / "SKILL.md").is_file())
+            self.assertTrue((dest / "TEAM.md").is_file())
             self.assertTrue((dest / ".claude" / "agents" / "j-reviewer.md").is_file())
             self.assertIn("/j-office-hours", (dest / "CLAUDE.md").read_text())
+            self.assertIn("/j-chief", (dest / "AGENTS.md").read_text())
             self.assertTrue((Path(home) / ".claude" / "skills" / "j-office-hours" / "SKILL.md").is_file())
 
 
@@ -165,6 +168,7 @@ class DashboardTests(unittest.TestCase):
             body = res.read().decode()
             self.assertEqual(res.status, 200, body)
             self.assertIn("j-office-hours", body)
+            self.assertIn("j-chief", body)
             conn.request("GET", "/")
             home = conn.getresponse()
             html = home.read().decode()
@@ -212,6 +216,32 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("navigator.share", js)
         self.assertIn("isLikelyIOS", js)
         self.assertIn("showCopySheet", js)
+
+
+class ChiefOfStaffTests(unittest.TestCase):
+    def test_chief_playbook_and_team_file(self) -> None:
+        skill = ROOT / ".agents" / "skills" / "j-chief" / "SKILL.md"
+        self.assertTrue(skill.is_file())
+        text = skill.read_text()
+        self.assertIn("You are my Chief of Staff", text)
+        self.assertIn("I only talk to you", text)
+        self.assertIn("You do not do specialist work", text)
+        self.assertIn("Quiet hours", text)
+        self.assertIn("TEAM.md", text)
+        self.assertIn("Results over proposals", text)
+        self.assertIn("When not to use", text)
+        team = ROOT / "TEAM.md"
+        self.assertTrue(team.is_file())
+        self.assertIn("Front door", team.read_text())
+        template = ROOT / ".agents" / "skills" / "j-chief" / "references" / "TEAM.template.md"
+        self.assertTrue(template.is_file())
+
+    def test_dispatcher_lists_chief_first(self) -> None:
+        rule = (ROOT / ".cursor" / "rules" / "j-stack.mdc").read_text()
+        chief_at = rule.find("`/j-chief`")
+        office_at = rule.find("`/j-office-hours`")
+        self.assertGreater(chief_at, 0)
+        self.assertGreater(office_at, chief_at)
 
 
 if __name__ == "__main__":

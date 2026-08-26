@@ -113,7 +113,7 @@ MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "jstack-ui/0.3"
+    server_version = "jstack-ui/0.4"
 
     def log_message(self, fmt: str, *args) -> None:
         sys_stderr = __import__("sys").stderr

@@ -1,7 +1,7 @@
 {
   "name": "j-stack",
   "displayName": "j-stack",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "On-demand specialist team for Claude Code. Each playbook loads only when the task needs that role.",
   "author": {
     "name": "Joe Dougan",

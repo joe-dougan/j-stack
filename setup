@@ -181,6 +181,7 @@ write_project_bootstrap() {
     log "DRY: write ${dest}/.cursor/rules/j-stack.mdc"
     log "DRY: copy skills -> ${dest}/.claude/skills"
     log "DRY: copy agents -> ${dest}/.claude/agents and ${dest}/.cursor/agents"
+    log "DRY: copy TEAM.md if missing"
     return
   fi
 
@@ -191,6 +192,9 @@ write_project_bootstrap() {
   install_skills_into "${dest}/.claude/skills"
   install_agents_into "$ROOT/.claude/agents" "${dest}/.claude/agents"
   install_agents_into "$ROOT/.cursor/agents" "${dest}/.cursor/agents"
+  if [[ ! -f "${dest}/TEAM.md" ]]; then
+    cp "$ROOT/.agents/skills/j-chief/references/TEAM.template.md" "${dest}/TEAM.md"
+  fi
 }
 
 log "j-stack setup ${VERSION}  (root: ${ROOT})"
@@ -225,8 +229,9 @@ if [[ -n "$PROJECT_DIR" ]]; then
 fi
 
 log "Done. Specialists stay idle until a task matches."
+log "Chief:    /j-chief          (you only talk to the operator)"
 log "Cursor:  /j-office-hours"
 log "Claude:  /j-office-hours  (after setup --host claude)"
-log "Claude plugin:  claude --plugin-dir ${ROOT}   then  /j-stack:j-office-hours"
+log "Claude plugin:  claude --plugin-dir ${ROOT}   then  /j-stack:j-chief"
 log "Team UI:  bin/jstack-ui"
 log "iPhone:   Cursor iOS cloud agents, or bin/jstack-ui --lan"
