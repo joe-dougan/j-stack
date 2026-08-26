@@ -1,0 +1,10 @@
+.jstack/cache/
+.jstack/sessions/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.swp
+.venv/
+venv/
+node_modules/

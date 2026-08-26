@@ -1,0 +1,159 @@
+{
+  "name": "j-stack",
+  "version": "0.1.0",
+  "principle": "Specialists exist. The main agent loads them only when the task actually needs them.",
+  "sprint": ["think", "plan", "build", "review", "test", "ship", "reflect"],
+  "skills": [
+    {
+      "id": "j-office-hours",
+      "role": "Product partner",
+      "layer": "think",
+      "invoke": "New product or feature idea. User asks if something is worth building, wants to brainstorm, or describes a vague vision before any spec exists.",
+      "skip": "The request is already a concrete bugfix, a scoped ticket, or an approved spec."
+    },
+    {
+      "id": "j-product",
+      "role": "Founder / CEO reviewer",
+      "layer": "plan",
+      "invoke": "Scope a feature, cut or expand a plan, find the 10-star version, or challenge premises before engineering starts.",
+      "skip": "The product question is already settled and the work is implementation-only."
+    },
+    {
+      "id": "j-architect",
+      "role": "Engineering manager",
+      "layer": "plan",
+      "invoke": "Architecture, data flow, failure modes, migrations, API contracts, or a plan that will touch more than a few files.",
+      "skip": "Small, local changes with an obvious shape."
+    },
+    {
+      "id": "j-design",
+      "role": "Product designer",
+      "layer": "plan",
+      "invoke": "UI, visual polish, AI-slop detection, layout, interaction, empty/error states, or design-system work.",
+      "skip": "No user-facing surface. Backend-only, CLI-only, or infra-only work."
+    },
+    {
+      "id": "j-spec",
+      "role": "Spec author",
+      "layer": "plan",
+      "invoke": "Turn intent into an executable spec with acceptance criteria before writing production code.",
+      "skip": "Trivial one-file edits, typos, or work that already has a spec in docs/ or the ticket."
+    },
+    {
+      "id": "j-implement",
+      "role": "Staff implementer",
+      "layer": "build",
+      "invoke": "Build from an approved spec or a clearly scoped change. Keep diffs tight and verify as you go.",
+      "skip": "The user only asked to plan, review, or investigate — do not start coding."
+    },
+    {
+      "id": "j-review",
+      "role": "Staff reviewer",
+      "layer": "review",
+      "invoke": "Pending diff, PR, or just-written code that should be checked for production bugs before merge.",
+      "skip": "No code change exists yet."
+    },
+    {
+      "id": "j-security",
+      "role": "Security officer",
+      "layer": "review",
+      "invoke": "Auth, sessions, payments, secrets, user input, permissions, SSRF, injection, or a request for a threat model / OWASP pass.",
+      "skip": "Purely cosmetic or docs-only changes with no trust boundary."
+    },
+    {
+      "id": "j-qa",
+      "role": "QA lead",
+      "layer": "test",
+      "invoke": "User-visible behavior, a running app, a URL to dogfood, or a request to verify a flow end to end.",
+      "skip": "No runnable surface, or the user only wanted a code-level review."
+    },
+    {
+      "id": "j-investigate",
+      "role": "Debugger",
+      "layer": "build",
+      "invoke": "A bug, regression, failing test, incident, or 'why is this broken' with unknown root cause. No fix until the cause is named.",
+      "skip": "The cause is already known and the user wants the patch."
+    },
+    {
+      "id": "j-snapshot",
+      "role": "Repo scout",
+      "layer": "think",
+      "invoke": "Need a cheap health picture of the repo: git state, detected stack, test command, recent commits. Prefer this over dumping raw CLI output into context.",
+      "skip": "You already have current git/test state from this session."
+    },
+    {
+      "id": "j-ship",
+      "role": "Release engineer",
+      "layer": "ship",
+      "invoke": "Open a PR, run the pre-merge checklist, or land a change that is ready to review.",
+      "skip": "Work is still in progress or the user did not ask to ship."
+    },
+    {
+      "id": "j-docs",
+      "role": "Docs engineer",
+      "layer": "ship",
+      "invoke": "README, AGENTS.md, how-tos, or docs that drifted from the code that just shipped.",
+      "skip": "No user-facing or contributor-facing docs are affected."
+    },
+    {
+      "id": "j-learn",
+      "role": "Memory keeper",
+      "layer": "reflect",
+      "invoke": "A durable preference, pitfall, or convention was discovered and should survive this session.",
+      "skip": "One-off facts that will not help the next session."
+    },
+    {
+      "id": "j-retro",
+      "role": "Engineering manager",
+      "layer": "reflect",
+      "invoke": "End of a sprint, week, or large piece of work. Look at what shipped, what broke, what to change.",
+      "skip": "Mid-task. Do not interrupt implementation for a retro."
+    },
+    {
+      "id": "j-careful",
+      "role": "Safety officer",
+      "layer": "safety",
+      "invoke": "Destructive or irreversible actions: rm -rf, DROP TABLE, git push --force, production deploys, secret rotation.",
+      "skip": "Ordinary edits, tests, and local git commits."
+    },
+    {
+      "id": "j-sprint",
+      "role": "Pipeline coordinator",
+      "layer": "think",
+      "invoke": "User wants the full think → plan → build → review → test → ship loop, or says 'run the sprint' / 'autoplan and ship'.",
+      "skip": "A single specialist is enough. Do not fan out every role on a typo fix."
+    }
+  ],
+  "subagents": [
+    {
+      "id": "j-explorer",
+      "readonly": true,
+      "invoke": "Broad codebase research whose intermediate grep/file output would bloat the parent. Return a summary, not a dump."
+    },
+    {
+      "id": "j-architect",
+      "readonly": true,
+      "invoke": "Independent architecture review in a fresh context window."
+    },
+    {
+      "id": "j-reviewer",
+      "readonly": true,
+      "invoke": "Independent code review of a pending diff. Report only — do not fix."
+    },
+    {
+      "id": "j-security",
+      "readonly": true,
+      "invoke": "Independent security audit. Report only — do not patch during the audit pass."
+    },
+    {
+      "id": "j-investigator",
+      "readonly": false,
+      "invoke": "Root-cause investigation that needs its own tool loop. Fixes only after the cause is named."
+    },
+    {
+      "id": "j-qa",
+      "readonly": false,
+      "invoke": "End-to-end verification of a user flow, including tests and (when available) a browser."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Summarize a git diff without dumping the whole patch into the model context.
+set -euo pipefail
+
+RANGE="${1:-HEAD}"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  :
+else
+  echo "not a git repository" >&2
+  exit 1
+fi
+
+echo "# diff summary (${RANGE})"
+git diff --stat "$RANGE"
+echo
+echo "## files"
+git diff --name-status "$RANGE"
+echo
+echo "## hint"
+echo "Read specific files instead of the full patch. Cache lives in .jstack/cache/ if snapshot was run."

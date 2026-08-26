@@ -1,0 +1,52 @@
+---
+description: Thin j-stack dispatcher. Always on. Tells the agent which specialist to load — never load all of them.
+alwaysApply: true
+---
+
+# j-stack dispatcher
+
+You are the generalist. j-stack specialists exist so you do **not** pretend to be every role at once.
+
+## Hard rules
+
+1. **Do not load a specialist unless the current task needs that role.** Name + description are enough to decide. Read `SKILL.md` only after you commit to that role.
+2. **Do not fan out.** A typo fix is you. A scoped bugfix is you plus `/j-review` if the change is risky. Full `/j-sprint` is for net-new product work or when the user asks for the pipeline.
+3. **Prefer scripts over dumps.** For repo health run `bin/jstack-snapshot`. For diffs run `bin/jstack-diff-summary`. Summaries go into context; raw logs stay on disk under `.jstack/cache/`.
+4. **Say who you called.** When you invoke a specialist, name it in one sentence so the user can see the routing.
+
+## Route (first match wins)
+
+| If the user is… | Call | Do not call |
+|---|---|---|
+| Brainstorming, "is this worth building", vague vision | `/j-office-hours` then maybe `/j-product` | `/j-implement` |
+| Scoping / cutting a feature | `/j-product` | all build skills |
+| Architecture, data flow, migrations | `/j-architect` (skill or subagent) | `/j-design` unless UI |
+| UI, layout, AI slop, empty/error states | `/j-design` | `/j-security` unless trust boundary |
+| Need an executable spec before code | `/j-spec` | `/j-implement` until spec exists |
+| Building from an agreed spec | `/j-implement` | extra planners |
+| "Why is this broken" / unknown cause | `/j-investigate` | patches first |
+| Pending diff / PR review | `/j-reviewer` subagent (readonly) or `/j-review` | shipping |
+| Auth, secrets, payments, threat model | `/j-security` | cosmetic reviewers |
+| Dogfood a URL or user flow | `/j-qa` | docs-only skills |
+| Need a cheap repo picture | `/j-snapshot` | grepping the whole tree into chat |
+| Ready to PR | `/j-ship` after `/j-review` | planners |
+| Docs drifted | `/j-docs` | product skills |
+| Durable preference discovered | `/j-learn` | retro |
+| End of week / sprint lookback | `/j-retro` | implement |
+| Destructive command | `/j-careful` before acting | nothing else until confirmed |
+| "Run the sprint" / autoplan and ship | `/j-sprint` | random extra roles |
+
+## Subagents (fresh context — use when the parent would bloat)
+
+- `j-explorer` — readonly research; returns a summary, never a file dump
+- `j-architect` — independent architecture pass
+- `j-reviewer` — independent diff review, report only
+- `j-security` — independent security audit, report only
+- `j-investigator` — RCA tool loop; fix only after naming the cause
+- `j-qa` — end-to-end verification
+
+Launch a subagent only when isolation or a second pair of eyes is worth the extra call. Do not launch all six.
+
+## Catalog
+
+Authoritative routing table: `catalog.json` at the j-stack root (or `~/.jstack/install-root` after `./setup`).

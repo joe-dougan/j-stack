@@ -1,0 +1,206 @@
+#!/usr/bin/env bash
+# j-stack installer.
+# Copies skills and subagents into detected agent hosts.
+# Specialists stay lazy-loaded: only name + description enter context until invoked.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
+
+HOST_FILTER=""
+PROJECT_DIR=""
+DRY_RUN="0"
+PREFIX="j-"
+
+usage() {
+  cat <<'EOF'
+Usage: ./setup [options]
+
+  --host <cursor|claude|codex|opencode|all>
+      Install for one host, or all detected hosts (default: all detected).
+
+  --project <path>
+      Also write a thin AGENTS.md section and Cursor rule into that repo
+      so teammates get j-stack routing without vendoring every skill.
+
+  --dry-run
+      Print actions without writing files.
+
+  --help
+      Show this help.
+EOF
+}
+
+log() { printf '%s\n' "$*"; }
+run() {
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY: $*"
+  else
+    eval "$@"
+  fi
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --host) HOST_FILTER="${2:-}"; shift 2 ;;
+    --project) PROJECT_DIR="${2:-}"; shift 2 ;;
+    --dry-run) DRY_RUN="1"; shift ;;
+    --help|-h) usage; exit 0 ;;
+    *) log "Unknown argument: $1"; usage; exit 2 ;;
+  esac
+done
+
+have_cmd() { command -v "$1" >/dev/null 2>&1; }
+
+detect_hosts() {
+  local hosts=()
+  if have_cmd cursor || [[ -d "${HOME}/.cursor" ]]; then hosts+=("cursor"); fi
+  if have_cmd claude || [[ -d "${HOME}/.claude" ]]; then hosts+=("claude"); fi
+  if have_cmd codex || [[ -d "${HOME}/.codex" ]]; then hosts+=("codex"); fi
+  if have_cmd opencode || [[ -d "${HOME}/.config/opencode" ]]; then hosts+=("opencode"); fi
+  # Always include cursor as a first-class target for this pack.
+  local has_cursor=0
+  for h in "${hosts[@]+"${hosts[@]}"}"; do
+    [[ "$h" == "cursor" ]] && has_cursor=1
+  done
+  if [[ "$has_cursor" -eq 0 ]]; then hosts+=("cursor"); fi
+  printf '%s\n' "${hosts[@]}"
+}
+
+host_skill_dir() {
+  case "$1" in
+    cursor) printf '%s\n' "${HOME}/.cursor/skills" ;;
+    claude) printf '%s\n' "${HOME}/.claude/skills" ;;
+    codex)  printf '%s\n' "${CODEX_HOME:-${HOME}/.codex}/skills" ;;
+    opencode) printf '%s\n' "${HOME}/.config/opencode/skills" ;;
+    *) return 1 ;;
+  esac
+}
+
+host_agent_dir() {
+  case "$1" in
+    cursor) printf '%s\n' "${HOME}/.cursor/agents" ;;
+    claude) printf '%s\n' "${HOME}/.claude/agents" ;;
+    codex)  printf '%s\n' "${CODEX_HOME:-${HOME}/.codex}/agents" ;;
+    opencode) return 1 ;;
+    *) return 1 ;;
+  esac
+}
+
+copy_tree() {
+  local src="$1" dest="$2"
+  run "mkdir -p $(printf '%q' "$(dirname "$dest")")"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY: rsync/cp $src -> $dest"
+    return
+  fi
+  rm -rf "$dest"
+  mkdir -p "$(dirname "$dest")"
+  cp -R "$src" "$dest"
+}
+
+install_host() {
+  local host="$1"
+  local skill_dir agent_dir
+  skill_dir="$(host_skill_dir "$host")"
+  log "Installing j-stack ${VERSION} skills -> ${skill_dir}"
+  run "mkdir -p $(printf '%q' "$skill_dir")"
+
+  local skill
+  for skill in "$ROOT/.agents/skills"/*; do
+    [[ -d "$skill" ]] || continue
+    local name
+    name="$(basename "$skill")"
+    copy_tree "$skill" "${skill_dir}/${name}"
+  done
+
+  if agent_dir="$(host_agent_dir "$host")"; then
+    log "Installing j-stack subagents -> ${agent_dir}"
+    run "mkdir -p $(printf '%q' "$agent_dir")"
+    local agent
+    for agent in "$ROOT/.cursor/agents"/*.md; do
+      [[ -f "$agent" ]] || continue
+      local dest="${agent_dir}/$(basename "$agent")"
+      if [[ "$DRY_RUN" == "1" ]]; then
+        log "DRY: cp $agent -> $dest"
+      else
+        cp "$agent" "$dest"
+      fi
+    done
+  fi
+}
+
+write_project_bootstrap() {
+  local dest="$1"
+  local agents_md="${dest}/AGENTS.md"
+  local rule_dir="${dest}/.cursor/rules"
+  local rule="${rule_dir}/j-stack.mdc"
+  local snippet
+  snippet="$(cat "$ROOT/harness/AGENTS.section.md")"
+
+  log "Bootstrapping project routing in ${dest}"
+  run "mkdir -p $(printf '%q' "$rule_dir")"
+
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY: upsert AGENTS.md j-stack section"
+    log "DRY: write $rule"
+    return
+  fi
+
+  if [[ -f "$agents_md" ]] && grep -q '<!-- j-stack:begin -->' "$agents_md"; then
+    python3 - "$agents_md" "$ROOT/harness/AGENTS.section.md" <<'PY'
+import pathlib, sys
+target, snippet_path = map(pathlib.Path, sys.argv[1:])
+text = target.read_text()
+snippet = snippet_path.read_text().rstrip() + "\n"
+begin, end = "<!-- j-stack:begin -->", "<!-- j-stack:end -->"
+if begin in text and end in text:
+    pre, rest = text.split(begin, 1)
+    _, post = rest.split(end, 1)
+    target.write_text(pre + snippet + post.lstrip("\n"))
+else:
+    target.write_text(text.rstrip() + "\n\n" + snippet)
+PY
+  elif [[ -f "$agents_md" ]]; then
+    printf '\n%s\n' "$(cat "$ROOT/harness/AGENTS.section.md")" >> "$agents_md"
+  else
+    cp "$ROOT/harness/AGENTS.section.md" "$agents_md"
+  fi
+
+  cp "$ROOT/.cursor/rules/j-stack.mdc" "$rule"
+}
+
+log "j-stack setup ${VERSION}  (root: ${ROOT})"
+
+mapfile -t DETECTED < <(detect_hosts)
+if [[ -n "$HOST_FILTER" && "$HOST_FILTER" != "all" ]]; then
+  DETECTED=("$HOST_FILTER")
+fi
+
+if [[ ${#DETECTED[@]} -eq 0 ]]; then
+  log "No agent hosts detected. Installing for cursor anyway."
+  DETECTED=("cursor")
+fi
+
+for host in "${DETECTED[@]}"; do
+  install_host "$host"
+done
+
+# Shared bin for snapshot/diff scripts used by skills.
+JSTACK_HOME="${HOME}/.jstack"
+log "Installing shared bin -> ${JSTACK_HOME}/bin"
+if [[ "$DRY_RUN" == "1" ]]; then
+  log "DRY: mkdir ${JSTACK_HOME}/bin && cp bin/*"
+else
+  mkdir -p "${JSTACK_HOME}/bin" "${JSTACK_HOME}/state"
+  cp -R "$ROOT/bin/"* "${JSTACK_HOME}/bin/"
+  printf '%s\n' "$ROOT" > "${JSTACK_HOME}/install-root"
+  printf '%s\n' "$VERSION" > "${JSTACK_HOME}/version"
+fi
+
+if [[ -n "$PROJECT_DIR" ]]; then
+  write_project_bootstrap "$PROJECT_DIR"
+fi
+
+log "Done. Specialists are registered by name+description only; full playbooks load when the agent deems them required."
+log "In Cursor: type /j-office-hours, /j-review, /j-sprint, or just describe the work and let the dispatcher choose."
