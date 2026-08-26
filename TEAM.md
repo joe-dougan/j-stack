@@ -11,7 +11,10 @@ Living roster. `/j-chief` owns this file. The user talks to the chief only.
 
 ## How I work
 
-_(empty — chief fills this on first task, sourced from the repo and what you say)_
+- **This is the work workflow.** Tickets come to `/j-chief`. The user does not pick specialists. Chief routes; specialists report back. (Said 2026-08-26.)
+- **Done means a PR**, not merge, not deploy, unless they explicitly say otherwise.
+- **Host:** Cursor cloud agents (desktop, iOS, cursor.com/agents) against the GitHub repo. j-stack is the harness in the repo, not the live product.
+- **Ticket they can paste and leave:** link or body, what done means, out of bounds, repro/AC if they have them, `urgent` only during quiet hours.
 
 ## Lanes (who does what)
 
@@ -45,7 +48,12 @@ Subagents (fresh context, report to chief): `j-explorer`, `j-architect`, `j-revi
 
 ## Routines
 
-_(empty until you approve 3–5 compounding routines)_
+Approved 2026-08-26:
+
+1. **Intake:** User pastes a work ticket to `/j-chief`. Chief routes one lane (or `/j-sprint` internally if they asked for end-to-end). Do not fan out.
+2. **Ship bar:** Default artifact is a PR. Do not merge, deploy, force-push, or touch production without a yes.
+3. **Single voice:** User never talks to the reviewer, implementer, or QA. Chief summarizes with a source.
+4. **Quiet hours:** 12:00–06:00 America/New_York — acknowledge, queue, wait unless they said **urgent**.
 
 ## Weekly score
 
