@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Cheap repo health snapshot. Writes a cache file and prints a short summary
+# so the agent does not dump raw git/test output into context.
+set -euo pipefail
+
+ROOT="${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+cd "$ROOT"
+CACHE_DIR="${ROOT}/.jstack/cache"
+mkdir -p "$CACHE_DIR"
+STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+OUT="${CACHE_DIR}/snapshot.txt"
+
+branch="$(git branch --show-current 2>/dev/null || echo "(detached)")"
+head="$(git rev-parse --short HEAD 2>/dev/null || echo "no-git")"
+status="$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+dirty="clean"
+[[ "${status:-0}" != "0" ]] && dirty="${status} dirty paths"
+
+commits="$(git log -5 --oneline 2>/dev/null || true)"
+
+stack=""
+[[ -f package.json ]] && stack="${stack} node"
+[[ -f pyproject.toml || -f requirements.txt ]] && stack="${stack} python"
+[[ -f go.mod ]] && stack="${stack} go"
+[[ -f Cargo.toml ]] && stack="${stack} rust"
+[[ -f Gemfile ]] && stack="${stack} ruby"
+[[ -f catalog.json && -d .agents/skills ]] && stack="${stack} j-stack"
+stack="${stack:- unknown}"
+
+test_cmd="(none detected)"
+if [[ -f package.json ]] && grep -q '"test"' package.json; then
+  test_cmd="npm test / bun test"
+elif [[ -f pyproject.toml ]] && grep -q 'pytest' pyproject.toml; then
+  test_cmd="pytest"
+elif [[ -f scripts/validate-stack.py ]]; then
+  test_cmd="python3 scripts/validate-stack.py"
+fi
+
+{
+  echo "# j-stack snapshot"
+  echo "time: ${STAMP}"
+  echo "root: ${ROOT}"
+  echo "branch: ${branch} @ ${head} (${dirty})"
+  echo "stack:${stack}"
+  echo "test: ${test_cmd}"
+  echo
+  echo "## recent commits"
+  echo "${commits:-none}"
+} > "$OUT"
+
+cat "$OUT"
+echo
+echo "(full snapshot cached at ${OUT})"

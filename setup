@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# j-stack installer.
+# Copies skills and subagents into detected agent hosts.
+# Specialists stay lazy-loaded: only name + description enter context until invoked.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
+
+HOST_FILTER=""
+PROJECT_DIR=""
+DRY_RUN="0"
+
+usage() {
+  cat <<'EOF'
+Usage: ./setup [options]
+
+  --host <cursor|claude|codex|opencode|all>
+      Install for one host, or all detected hosts (default: all detected).
+      cursor and claude are always first-class targets.
+
+  --project <path>
+      Write routing into that repo: AGENTS.md, CLAUDE.md, Cursor rule,
+      and project-local .claude/skills + .claude/agents so Claude Code
+      picks j-stack up without a global install.
+
+  --dry-run
+      Print actions without writing files.
+
+  --help
+      Show this help.
+EOF
+}
+
+log() { printf '%s\n' "$*"; }
+run() {
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY: $*"
+  else
+    eval "$@"
+  fi
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --host) HOST_FILTER="${2:-}"; shift 2 ;;
+    --project) PROJECT_DIR="${2:-}"; shift 2 ;;
+    --dry-run) DRY_RUN="1"; shift ;;
+    --help|-h) usage; exit 0 ;;
+    *) log "Unknown argument: $1"; usage; exit 2 ;;
+  esac
+done
+
+have_cmd() { command -v "$1" >/dev/null 2>&1; }
+
+ensure_host() {
+  local needle="$1"
+  local h
+  for h in "${HOSTS[@]+"${HOSTS[@]}"}"; do
+    [[ "$h" == "$needle" ]] && return 0
+  done
+  HOSTS+=("$needle")
+}
+
+detect_hosts() {
+  HOSTS=()
+  if have_cmd cursor || [[ -d "${HOME}/.cursor" ]]; then HOSTS+=("cursor"); fi
+  if have_cmd claude || [[ -d "${HOME}/.claude" ]]; then HOSTS+=("claude"); fi
+  if have_cmd codex || [[ -d "${HOME}/.codex" ]]; then HOSTS+=("codex"); fi
+  if have_cmd opencode || [[ -d "${HOME}/.config/opencode" ]]; then HOSTS+=("opencode"); fi
+  ensure_host cursor
+  ensure_host claude
+}
+
+host_skill_dir() {
+  case "$1" in
+    cursor) printf '%s\n' "${HOME}/.cursor/skills" ;;
+    claude) printf '%s\n' "${HOME}/.claude/skills" ;;
+    codex)  printf '%s\n' "${CODEX_HOME:-${HOME}/.codex}/skills" ;;
+    opencode) printf '%s\n' "${HOME}/.config/opencode/skills" ;;
+    *) return 1 ;;
+  esac
+}
+
+host_agent_dir() {
+  case "$1" in
+    cursor) printf '%s\n' "${HOME}/.cursor/agents" ;;
+    claude) printf '%s\n' "${HOME}/.claude/agents" ;;
+    codex)  printf '%s\n' "${CODEX_HOME:-${HOME}/.codex}/agents" ;;
+    opencode) return 1 ;;
+    *) return 1 ;;
+  esac
+}
+
+host_agent_src() {
+  case "$1" in
+    claude) printf '%s\n' "$ROOT/.claude/agents" ;;
+    *) printf '%s\n' "$ROOT/.cursor/agents" ;;
+  esac
+}
+
+copy_tree() {
+  local src="$1" dest="$2"
+  run "mkdir -p $(printf '%q' "$(dirname "$dest")")"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY: cp -R $src -> $dest"
+    return
+  fi
+  rm -rf "$dest"
+  mkdir -p "$(dirname "$dest")"
+  cp -R "$src" "$dest"
+}
+
+install_skills_into() {
+  local dest="$1"
+  run "mkdir -p $(printf '%q' "$dest")"
+  local skill
+  for skill in "$ROOT/.agents/skills"/*; do
+    [[ -d "$skill" ]] || continue
+    copy_tree "$skill" "${dest}/$(basename "$skill")"
+  done
+}
+
+install_agents_into() {
+  local src="$1" dest="$2"
+  [[ -d "$src" ]] || return 0
+  run "mkdir -p $(printf '%q' "$dest")"
+  local agent
+  for agent in "$src"/*.md; do
+    [[ -f "$agent" ]] || continue
+    local target="${dest}/$(basename "$agent")"
+    if [[ "$DRY_RUN" == "1" ]]; then
+      log "DRY: cp $agent -> $target"
+    else
+      mkdir -p "$dest"
+      cp "$agent" "$target"
+    fi
+  done
+}
+
+install_host() {
+  local host="$1"
+  local skill_dir agent_dir
+  skill_dir="$(host_skill_dir "$host")"
+  log "Installing j-stack ${VERSION} skills -> ${skill_dir}"
+  install_skills_into "$skill_dir"
+
+  if agent_dir="$(host_agent_dir "$host")"; then
+    log "Installing j-stack subagents -> ${agent_dir}"
+    install_agents_into "$(host_agent_src "$host")" "$agent_dir"
+  fi
+}
+
+upsert_marked_section() {
+  local target="$1" snippet="$2" begin="$3" end="$4"
+  python3 - "$target" "$snippet" "$begin" "$end" <<'PY'
+import pathlib, sys
+target = pathlib.Path(sys.argv[1])
+snippet = pathlib.Path(sys.argv[2]).read_text().rstrip() + "\n"
+begin, end = sys.argv[3], sys.argv[4]
+if target.is_file():
+    text = target.read_text()
+    if begin in text and end in text:
+        pre, rest = text.split(begin, 1)
+        _, post = rest.split(end, 1)
+        target.write_text(pre + snippet + post.lstrip("\n"))
+    else:
+        target.write_text(text.rstrip() + "\n\n" + snippet)
+else:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(snippet)
+PY
+}
+
+write_project_bootstrap() {
+  local dest="$1"
+  log "Bootstrapping project routing in ${dest}"
+
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "DRY: upsert AGENTS.md + CLAUDE.md j-stack sections"
+    log "DRY: write ${dest}/.cursor/rules/j-stack.mdc"
+    log "DRY: copy skills -> ${dest}/.claude/skills"
+    log "DRY: copy agents -> ${dest}/.claude/agents and ${dest}/.cursor/agents"
+    return
+  fi
+
+  mkdir -p "${dest}/.cursor/rules" "${dest}/.claude/skills" "${dest}/.claude/agents" "${dest}/.cursor/agents"
+  upsert_marked_section "${dest}/AGENTS.md" "$ROOT/harness/AGENTS.section.md" "<!-- j-stack:begin -->" "<!-- j-stack:end -->"
+  upsert_marked_section "${dest}/CLAUDE.md" "$ROOT/harness/CLAUDE.section.md" "<!-- j-stack:claude:begin -->" "<!-- j-stack:claude:end -->"
+  cp "$ROOT/.cursor/rules/j-stack.mdc" "${dest}/.cursor/rules/j-stack.mdc"
+  install_skills_into "${dest}/.claude/skills"
+  install_agents_into "$ROOT/.claude/agents" "${dest}/.claude/agents"
+  install_agents_into "$ROOT/.cursor/agents" "${dest}/.cursor/agents"
+}
+
+log "j-stack setup ${VERSION}  (root: ${ROOT})"
+
+HOSTS=()
+detect_hosts
+if [[ -n "$HOST_FILTER" && "$HOST_FILTER" != "all" ]]; then
+  HOSTS=("$HOST_FILTER")
+fi
+
+if [[ ${#HOSTS[@]} -eq 0 ]]; then
+  HOSTS=("cursor" "claude")
+fi
+
+for host in "${HOSTS[@]}"; do
+  install_host "$host"
+done
+
+JSTACK_HOME="${HOME}/.jstack"
+log "Installing shared bin -> ${JSTACK_HOME}/bin"
+if [[ "$DRY_RUN" == "1" ]]; then
+  log "DRY: mkdir ${JSTACK_HOME}/bin && cp bin/*"
+else
+  mkdir -p "${JSTACK_HOME}/bin" "${JSTACK_HOME}/state"
+  cp -R "$ROOT/bin/"* "${JSTACK_HOME}/bin/"
+  printf '%s\n' "$ROOT" > "${JSTACK_HOME}/install-root"
+  printf '%s\n' "$VERSION" > "${JSTACK_HOME}/version"
+fi
+
+if [[ -n "$PROJECT_DIR" ]]; then
+  write_project_bootstrap "$PROJECT_DIR"
+fi
+
+log "Done. Specialists stay idle until a task matches."
+log "Cursor:  /j-office-hours"
+log "Claude:  /j-office-hours  (after setup --host claude)"
+log "Claude plugin:  claude --plugin-dir ${ROOT}   then  /j-stack:j-office-hours"
+log "Team UI:  bin/jstack-ui"
