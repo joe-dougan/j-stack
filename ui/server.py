@@ -2,17 +2,19 @@
 """Local Grok Bot–style dashboard for j-stack specialists."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import posixpath
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "ui"
-PORT = int(os.environ.get("JSTACK_UI_PORT", "8765"))
-HOST = os.environ.get("JSTACK_UI_HOST", "127.0.0.1")
+DEFAULT_PORT = int(os.environ.get("JSTACK_UI_PORT", "8765"))
+DEFAULT_HOST = os.environ.get("JSTACK_UI_HOST", "127.0.0.1")
 
 
 def read_json(path: Path):
@@ -48,11 +50,62 @@ def read_playbook(kind: str, ident: str) -> dict:
     return {"id": ident, "kind": kind, "path": str(path.relative_to(ROOT)), "markdown": path.read_text(encoding="utf-8")}
 
 
+def lan_ips() -> list[str]:
+    found: list[str] = []
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(("8.8.8.8", 80))
+        ip = sock.getsockname()[0]
+        sock.close()
+        if ip and not ip.startswith("127."):
+            found.append(ip)
+    except OSError:
+        pass
+    try:
+        hostname = socket.gethostname()
+        for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127.") and ip not in found:
+                found.append(ip)
+    except OSError:
+        pass
+    return found
+
+
+def public_urls(host: str, port: int) -> list[str]:
+    if host in {"0.0.0.0", "::", "[::]"}:
+        urls = [f"http://127.0.0.1:{port}/"]
+        for ip in lan_ips():
+            urls.append(f"http://{ip}:{port}/")
+        return urls
+    display = "127.0.0.1" if host == "localhost" else host
+    return [f"http://{display}:{port}/"]
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="jstack-ui",
+        description="Local team dashboard. On a phone, bind the LAN and open Safari.",
+    )
+    parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="Bind 0.0.0.0 so an iPhone on the same Wi-Fi can open the dashboard",
+    )
+    parser.add_argument("--host", default=DEFAULT_HOST, help="Bind address (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Port (default: 8765)")
+    args = parser.parse_args(argv)
+    if args.lan:
+        args.host = "0.0.0.0"
+    return args
+
+
 MIME = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".ico": "image/x-icon",
@@ -60,7 +113,7 @@ MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "jstack-ui/0.2"
+    server_version = "jstack-ui/0.3"
 
     def log_message(self, fmt: str, *args) -> None:
         sys_stderr = __import__("sys").stderr
@@ -127,10 +180,16 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"error": str(exc)})
 
 
-def main() -> None:
-    httpd = ThreadingHTTPServer((HOST, PORT), Handler)
-    url = f"http://{HOST}:{PORT}/"
-    print(f"j-stack dashboard  {url}", flush=True)
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    urls = public_urls(args.host, args.port)
+    print(f"j-stack dashboard  {urls[0]}", flush=True)
+    if args.host in {"0.0.0.0", "::"}:
+        print("LAN (open in iPhone Safari, same Wi-Fi):", flush=True)
+        for url in urls[1:] or urls:
+            print(f"  {url}", flush=True)
+        print("Then Share → Add to Home Screen. Stop this server when you are done.", flush=True)
     print("Specialists stay idle until you give one a job.", flush=True)
     try:
         httpd.serve_forever()

@@ -14,16 +14,28 @@
   --radius: 16px;
   --font: "Söhne", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+html { height: 100dvh; }
 button, textarea, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 ::selection { background: var(--accent-dim); color: var(--accent-2); }
 
 .app {
   height: 100%;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 280px 1fr;
   grid-template-rows: 64px 1fr 132px;
@@ -31,6 +43,8 @@ button { cursor: pointer; }
     "top top"
     "rail stage"
     "compose compose";
+  padding-left: var(--sal);
+  padding-right: var(--sar);
 }
 
 .top {
@@ -39,6 +53,8 @@ button { cursor: pointer; }
   align-items: center;
   justify-content: space-between;
   padding: 0 22px;
+  padding-top: var(--sat);
+  min-height: calc(64px + var(--sat));
   border-bottom: 1px solid var(--line);
   background: linear-gradient(180deg, #0d0d10, var(--bg));
 }
@@ -72,12 +88,25 @@ button { cursor: pointer; }
   background: var(--accent); box-shadow: 0 0 10px var(--accent);
 }
 
+.ios-banner {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--accent-2);
+  background: var(--accent-dim);
+  border-bottom: 1px solid var(--line);
+}
+.ios-banner[hidden] { display: none; }
+
 .rail {
   grid-area: rail;
   border-right: 1px solid var(--line);
   background: var(--bg-2);
   overflow: auto;
   padding: 14px 12px 20px;
+  -webkit-overflow-scrolling: touch;
 }
 .rail-head {
   display: flex; justify-content: space-between; align-items: baseline;
@@ -123,7 +152,7 @@ button { cursor: pointer; }
   color: var(--dim); margin: 14px 8px 6px;
 }
 
-.stage { grid-area: stage; overflow: auto; padding: 28px 36px 24px; }
+.stage { grid-area: stage; overflow: auto; padding: 28px 36px 24px; -webkit-overflow-scrolling: touch; }
 .hero h1 { font-size: 42px; font-weight: 560; letter-spacing: -0.04em; margin: 0 0 8px; }
 .hero p { margin: 0; max-width: 620px; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .hero-row { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
@@ -131,6 +160,8 @@ button { cursor: pointer; }
   font-family: var(--mono); font-size: 12px;
   background: var(--surface); border: 1px solid var(--line);
   border-radius: 10px; padding: 8px 10px; color: var(--accent-2);
+  -webkit-user-select: all;
+  user-select: all;
 }
 .ghost, .send {
   border: 1px solid var(--line); background: var(--surface-2);
@@ -164,6 +195,7 @@ button { cursor: pointer; }
   border-top: 1px solid var(--line);
   background: #0b0b0d;
   padding: 14px 22px 18px;
+  padding-bottom: calc(18px + var(--sab));
 }
 .compose-meta {
   display: flex; justify-content: space-between;
@@ -182,7 +214,7 @@ textarea#job:focus { border-color: rgba(126, 224, 200, 0.4); }
 .send:hover { filter: brightness(1.05); }
 
 .toast {
-  position: fixed; bottom: 160px; right: 24px;
+  position: fixed; bottom: calc(160px + var(--sab)); right: 24px;
   background: var(--surface-2); border: 1px solid var(--line);
   color: var(--accent-2); padding: 10px 14px; border-radius: 12px;
   font-size: 13px; opacity: 0; transform: translateY(8px);
@@ -190,14 +222,73 @@ textarea#job:focus { border-color: rgba(126, 224, 200, 0.4); }
 }
 .toast.on { opacity: 1; transform: none; }
 
+.copy-sheet {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: grid; place-items: end center;
+  z-index: 20;
+  padding: 16px;
+  padding-bottom: calc(16px + var(--sab));
+}
+.copy-sheet[hidden] { display: none; }
+.copy-sheet-card {
+  width: min(520px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+}
+.copy-sheet-card h2 { margin: 0 0 10px; font-size: 16px; }
+.copy-sheet-card p { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.copy-sheet-card textarea {
+  width: 100%; min-height: 140px; resize: none;
+  background: var(--bg); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px; font-family: var(--mono); font-size: 13px;
+}
+.copy-sheet-card .send { width: 100%; min-height: 48px; margin-top: 8px; }
+
+@media (min-width: 861px) {
+  .ios-banner { display: none !important; }
+}
+
 @media (max-width: 860px) {
   .app {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr auto;
-    grid-template-areas: "top" "rail" "stage" "compose";
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas:
+      "top"
+      "banner"
+      "rail"
+      "stage"
+      "compose";
+    height: 100dvh;
   }
-  .rail { max-height: 220px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .ios-banner { grid-area: banner; }
+  .top {
+    padding: 10px 16px;
+    padding-top: calc(10px + var(--sat));
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 0;
+  }
+  .tagline { display: none; }
+  .host-switch button { padding: 10px 14px; min-height: 44px; font-size: 14px; }
+  .rail {
+    max-height: 34vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .search input { min-height: 44px; font-size: 16px; }
+  .layers { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .layers button { padding: 8px 12px; min-height: 36px; font-size: 13px; flex: 0 0 auto; }
+  .bot { min-height: 48px; padding: 10px; }
   .sheet { grid-template-columns: 1fr; }
   .hero h1 { font-size: 32px; }
-  .stage { padding: 20px; }
+  .stage { padding: 20px 16px; }
+  .hero-row .ghost, .hero-row .cmd { min-height: 44px; display: inline-flex; align-items: center; }
+  .compose { padding: 12px 16px calc(12px + var(--sab)); }
+  .compose-row { grid-template-columns: 1fr; }
+  textarea#job { min-height: 64px; font-size: 16px; }
+  .send { min-width: 0; width: 100%; min-height: 48px; }
+  .toast { right: 16px; left: 16px; bottom: calc(140px + var(--sab)); }
 }

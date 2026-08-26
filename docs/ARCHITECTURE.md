@@ -53,15 +53,17 @@ Think → Plan → Build → Review → Test → Ship → Reflect
 
 ## What we deliberately left out
 
-gstack's Chromium daemon, cookie importer, iOS USB bridge, and GBrain sync are real products. They are also a different codebase. j-stack stays markdown-first so it works in Cursor Cloud and any skills-compatible harness without a local browser service. `/j-qa` uses whatever browser tools the host already has.
+gstack's Chromium daemon, cookie importer, iOS USB bridge, and GBrain sync are real products. They are also a different codebase. j-stack stays markdown-first so it works in Cursor Cloud (including Cursor for iOS) and any skills-compatible harness without a local browser service. `/j-qa` uses whatever browser tools the host already has. Phone setup is documented in [IOS.md](IOS.md).
 
 ## Compatibility
 
 | Host | Skills | Subagents |
 |------|--------|-----------|
 | Cursor | `.agents/skills/`, `~/.cursor/skills/` | `.cursor/agents/` |
+| Cursor iOS | Same repo files, loaded by cloud agents | Same `.cursor/agents/` |
 | Claude Code | `~/.claude/skills/` after `./setup --host claude`; plugin via `.claude-plugin/plugin.json` (`claude --plugin-dir .` → `/j-stack:<skill>`) | `.claude/agents/` |
 | Codex | `~/.codex/skills/` | `~/.codex/agents/` |
 | OpenCode | `~/.config/opencode/skills/` | — |
+| iPhone Safari PWA | Roster only (`bin/jstack-ui --lan`) — Share dispatch into Cursor | — |
 
 `./setup` copies from this repo into those locations. `--project` writes the dispatcher snippet into a target repo so teammates get routing without vendoring every playbook (they still need a host install, or a checkout of j-stack on `PATH` semantics via skills discovery).

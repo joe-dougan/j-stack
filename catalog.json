@@ -1,6 +1,6 @@
 {
   "name": "j-stack",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "principle": "Specialists exist. The main agent loads them only when the task actually needs them.",
   "sprint": ["think", "plan", "build", "review", "test", "ship", "reflect"],
   "skills": [

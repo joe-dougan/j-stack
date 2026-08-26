@@ -11,6 +11,16 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+function isLikelyIOS() {
+  const ua = navigator.userAgent || "";
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+}
+
+function canShare() {
+  return typeof navigator.share === "function";
+}
+
 function initials(role) {
   return role
     .split(/[\s/]+/)
@@ -47,13 +57,69 @@ function toast(msg) {
   setTimeout(() => el.classList.remove("on"), 1600);
 }
 
+function execCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.left = "0";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function showCopySheet(text) {
+  const sheet = $("copy-sheet");
+  const field = $("copy-sheet-text");
+  field.value = text;
+  sheet.hidden = false;
+  field.focus();
+  field.select();
+}
+
+function hideCopySheet() {
+  $("copy-sheet").hidden = true;
+}
+
 async function copy(text) {
+  if (isLikelyIOS() && canShare()) {
+    try {
+      await navigator.share({ title: "j-stack dispatch", text });
+      toast("Opened share sheet");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
   try {
     await navigator.clipboard.writeText(text);
     toast("Copied dispatch");
+    return;
   } catch {
-    toast("Copy failed — select the command instead");
+    /* fall through */
   }
+  if (execCopy(text)) {
+    toast("Copied dispatch");
+    return;
+  }
+  showCopySheet(text);
+}
+
+function syncSendLabel() {
+  const btn = $("copy-job");
+  if (!btn) return;
+  btn.textContent = isLikelyIOS() && canShare() ? "Share dispatch" : "Copy dispatch";
 }
 
 function allBots() {
@@ -129,6 +195,7 @@ function renderHero(bot) {
     state.host === "claude"
       ? "Claude plugin command"
       : "Cursor / user-skills command";
+  const shareLabel = isLikelyIOS() && canShare() ? "Share load prompt" : "Copy load prompt";
   $("hero").innerHTML = `
     <p class="kicker" style="color:var(--dim);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 10px">
       ${bot.kind === "agent" ? "Isolated subagent" : "Specialist"} · ${bot.layer || "review"}
@@ -138,13 +205,14 @@ function renderHero(bot) {
     <div class="hero-row">
       <code class="cmd" id="cmd">${slash(bot.id)}</code>
       <button class="ghost" type="button" id="copy-cmd">Copy command</button>
-      <button class="ghost" type="button" id="copy-prompt">Copy load prompt</button>
+      <button class="ghost" type="button" id="copy-prompt">${shareLabel}</button>
     </div>
   `;
   $("copy-cmd").addEventListener("click", () => copy(slash(bot.id)));
   $("copy-prompt").addEventListener("click", () => copy(dispatchText($("job").value)));
   $("compose-to").textContent = `Message ${bot.role} like a teammate`;
   $("compose-host").textContent = hostHint;
+  syncSendLabel();
 }
 
 function renderSheet(bot) {
@@ -190,6 +258,13 @@ async function boot() {
   const catalog = await (await fetch("/api/catalog")).json();
   state.catalog = catalog;
   state.selected = catalog.skills[0];
+  if (isLikelyIOS()) {
+    $("ios-banner").hidden = false;
+  }
+  $("copy-sheet-close").addEventListener("click", hideCopySheet);
+  $("copy-sheet").addEventListener("click", (e) => {
+    if (e.target === $("copy-sheet")) hideCopySheet();
+  });
   document.querySelectorAll(".host-switch button").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.host = btn.dataset.host;
@@ -208,6 +283,7 @@ async function boot() {
       copy(dispatchText($("job").value));
     }
   });
+  syncSendLabel();
   await select(state.selected);
 }
 
