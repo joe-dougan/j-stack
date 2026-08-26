@@ -1,0 +1,15 @@
+{
+  "name": "j-stack",
+  "description": "On-demand specialist agents. Loaded only when the task needs that role.",
+  "owner": {
+    "name": "Joe Dougan",
+    "url": "https://github.com/joe-dougan"
+  },
+  "plugins": [
+    {
+      "name": "j-stack",
+      "source": "./",
+      "description": "Seventeen specialists and six isolated subagents for Claude Code. Progressive disclosure: name + description until a task matches."
+    }
+  ]
+}

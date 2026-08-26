@@ -146,6 +146,39 @@ def main() -> int:
     if missing_agents:
         errors.append(f"catalog subagents with no file: {sorted(missing_agents)}")
 
+    claude_root = ROOT / ".claude" / "agents"
+    for agent_id in sorted(agent_ids):
+        path = claude_root / f"{agent_id}.md"
+        if not path.is_file():
+            errors.append(f"missing Claude agent {path.relative_to(ROOT)}")
+            continue
+        try:
+            fm = validate_agent(path)
+            if "tools" not in fm:
+                errors.append(f"Claude agent {agent_id} needs a tools allowlist")
+        except Error as exc:
+            errors.append(f"claude agent {path.name}: {exc}")
+
+    plugin = ROOT / ".claude-plugin" / "plugin.json"
+    marketplace = ROOT / ".claude-plugin" / "marketplace.json"
+    if not plugin.is_file():
+        errors.append("missing .claude-plugin/plugin.json")
+    else:
+        try:
+            manifest = json.loads(plugin.read_text())
+            if manifest.get("name") != "j-stack":
+                errors.append("plugin.json name must be j-stack")
+            if "./.agents/skills/" not in str(manifest.get("skills", "")):
+                errors.append("plugin.json must point skills at ./.agents/skills/")
+        except json.JSONDecodeError as exc:
+            errors.append(f"plugin.json is invalid JSON: {exc}")
+    if not marketplace.is_file():
+        errors.append("missing .claude-plugin/marketplace.json")
+
+    ui_index = ROOT / "ui" / "index.html"
+    if not ui_index.is_file():
+        errors.append("missing ui/index.html")
+
     rule = ROOT / ".cursor" / "rules" / "j-stack.mdc"
     if not rule.is_file():
         errors.append("missing .cursor/rules/j-stack.mdc")

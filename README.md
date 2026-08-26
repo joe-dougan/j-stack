@@ -8,6 +8,8 @@ Inspired by [Garry Tan's gstack](https://github.com/garrytan/gstack) (role-based
 
 This is **not** a fork. Playbooks are original, smaller, and built around one rule: **context is a budget**.
 
+Works in **Cursor** and **Claude Code**. Open the team as a Grok Bot–style dashboard with `bin/jstack-ui`.
+
 ## How it decides who to call
 
 ```
@@ -50,12 +52,33 @@ Authoritative routing table: [`catalog.json`](catalog.json).
 ```bash
 git clone https://github.com/joe-dougan/j-stack.git
 cd j-stack
-./setup                  # Cursor, Claude Code, Codex, OpenCode — whatever is present
-./setup --host cursor    # one host
-./setup --project .      # write dispatcher into this repo for teammates
+./setup                     # Cursor + Claude (and Codex/OpenCode if present)
+./setup --host cursor
+./setup --host claude
+./setup --project .         # AGENTS.md + CLAUDE.md + project-local .claude/skills
+bin/jstack-ui               # http://127.0.0.1:8765
 ```
 
-Then in Cursor, type `/j-office-hours` or just describe the work. The always-on rule at `.cursor/rules/j-stack.mdc` is a routing table, not a second novel.
+**Cursor:** type `/j-office-hours` or describe the work. Dispatcher: `.cursor/rules/j-stack.mdc`.
+
+**Claude Code**, user skills (same slash names as Cursor):
+
+```bash
+./setup --host claude
+# then:  /j-office-hours
+```
+
+**Claude Code**, plugin (namespaced):
+
+```bash
+claude --plugin-dir .
+# or
+claude plugin marketplace add joe-dougan/j-stack
+claude plugin install j-stack
+# then:  /j-stack:j-office-hours
+```
+
+The dashboard host toggle copies the matching command. Paste it into Cursor or Claude — specialists still stay idle until that task matches.
 
 ## Shared tools
 
@@ -64,22 +87,26 @@ Then in Cursor, type `/j-office-hours` or just describe the work. The always-on 
 | `bin/jstack-snapshot` | Git + stack + test command as a short summary; full text in `.jstack/cache/` |
 | `bin/jstack-diff-summary` | `--stat` and file list, not the patch |
 | `bin/jstack-validate` | Frontmatter, catalog drift, dispatcher coverage |
+| `bin/jstack-ui` | Grok Bot–style team dashboard (local) |
 | `python3 scripts/validate-stack.py` | Same validator |
 
 ## Layout
 
 ```
-.agents/skills/     Agent Skills (portable SKILL.md playbooks)
-.cursor/agents/     Isolated subagents
-.cursor/rules/      Thin always-on dispatcher
-bin/                Summary scripts (kstack-style)
-catalog.json        Machine-readable roster
-harness/            Snippet copied into other repos
+.agents/skills/        Agent Skills (portable SKILL.md playbooks)
+.cursor/agents/        Isolated Cursor subagents
+.claude/agents/        Isolated Claude Code subagents (tools allowlist)
+.claude-plugin/        Claude Code plugin + marketplace manifest
+.cursor/rules/         Thin always-on dispatcher
+ui/                    Team dashboard
+bin/                   Summary scripts + dashboard
+catalog.json           Machine-readable roster
+harness/               Snippets copied into other repos
 ```
 
 ## Add a specialist
 
-See [docs/ADDING_A_SPECIALIST.md](docs/ADDING_A_SPECIALIST.md). Short version: new folder, `name` matches the folder, description says **when**, body says **when not**, add a `catalog.json` row, mention it in the dispatcher rule, run `bin/jstack-validate`.
+See [docs/ADDING_A_SPECIALIST.md](docs/ADDING_A_SPECIALIST.md). Short version: new folder, `name` matches the folder, description says **when**, body says **when not**, add a `catalog.json` row, mention it in the dispatcher rule, run `bin/jstack-validate`. Claude copies live in `.claude/agents/`.
 
 ## What this is not
 

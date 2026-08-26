@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PORT="${JSTACK_UI_PORT:-8765}"
+HOST="${JSTACK_UI_HOST:-127.0.0.1}"
+echo "Opening j-stack team dashboard…"
+echo "  http://${HOST}:${PORT}/"
+exec python3 "$ROOT/ui/server.py"

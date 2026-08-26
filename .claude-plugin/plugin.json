@@ -1,0 +1,29 @@
+{
+  "name": "j-stack",
+  "displayName": "j-stack",
+  "version": "0.2.0",
+  "description": "On-demand specialist team for Claude Code. Each playbook loads only when the task needs that role.",
+  "author": {
+    "name": "Joe Dougan",
+    "url": "https://github.com/joe-dougan"
+  },
+  "homepage": "https://github.com/joe-dougan/j-stack",
+  "repository": "https://github.com/joe-dougan/j-stack",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "skills",
+    "specialists",
+    "claude-code",
+    "cursor"
+  ],
+  "skills": "./.agents/skills/",
+  "agents": [
+    "./.claude/agents/j-explorer.md",
+    "./.claude/agents/j-architect.md",
+    "./.claude/agents/j-reviewer.md",
+    "./.claude/agents/j-security.md",
+    "./.claude/agents/j-investigator.md",
+    "./.claude/agents/j-qa.md"
+  ]
+}

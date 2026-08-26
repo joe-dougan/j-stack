@@ -60,7 +60,7 @@ gstack's Chromium daemon, cookie importer, iOS USB bridge, and GBrain sync are r
 | Host | Skills | Subagents |
 |------|--------|-----------|
 | Cursor | `.agents/skills/`, `~/.cursor/skills/` | `.cursor/agents/` |
-| Claude Code | `~/.claude/skills/` | `~/.claude/agents/` |
+| Claude Code | `~/.claude/skills/` after `./setup --host claude`; plugin via `.claude-plugin/plugin.json` (`claude --plugin-dir .` → `/j-stack:<skill>`) | `.claude/agents/` |
 | Codex | `~/.codex/skills/` | `~/.codex/agents/` |
 | OpenCode | `~/.config/opencode/skills/` | — |
 

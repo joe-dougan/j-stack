@@ -109,6 +109,74 @@ class CatalogTests(unittest.TestCase):
         for agent in catalog["subagents"]:
             path = ROOT / ".cursor" / "agents" / f"{agent['id']}.md"
             self.assertTrue(path.is_file(), agent["id"])
+            claude = ROOT / ".claude" / "agents" / f"{agent['id']}.md"
+            self.assertTrue(claude.is_file(), f"claude {agent['id']}")
+
+
+class ClaudePluginTests(unittest.TestCase):
+    def test_plugin_manifest(self) -> None:
+        import json
+
+        manifest = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
+        self.assertEqual(manifest["name"], "j-stack")
+        self.assertIn(".agents/skills", manifest["skills"])
+        self.assertEqual(len(manifest["agents"]), 6)
+
+    def test_claude_setup_dry_run(self) -> None:
+        proc = run(["bash", str(SETUP), "--host", "claude", "--dry-run"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        combined = proc.stdout + proc.stderr
+        self.assertIn("j-office-hours", combined)
+        self.assertIn(".claude/skills", combined)
+
+    def test_claude_project_bootstrap(self) -> None:
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as proj:
+            env = {**os.environ, "HOME": home}
+            proc = run(
+                ["bash", str(SETUP), "--host", "claude", "--project", proj],
+                env=env,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            dest = Path(proj)
+            self.assertTrue((dest / "CLAUDE.md").is_file())
+            self.assertTrue((dest / "AGENTS.md").is_file())
+            self.assertTrue((dest / ".claude" / "skills" / "j-office-hours" / "SKILL.md").is_file())
+            self.assertTrue((dest / ".claude" / "agents" / "j-reviewer.md").is_file())
+            self.assertIn("/j-office-hours", (dest / "CLAUDE.md").read_text())
+            self.assertTrue((Path(home) / ".claude" / "skills" / "j-office-hours" / "SKILL.md").is_file())
+
+
+class DashboardTests(unittest.TestCase):
+    def test_catalog_endpoint(self) -> None:
+        import threading
+        from http.client import HTTPConnection
+
+        sys.path.insert(0, str(ROOT / "ui"))
+        import server as ui_server
+
+        httpd = ui_server.ThreadingHTTPServer(("127.0.0.1", 0), ui_server.Handler)
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/api/catalog")
+            res = conn.getresponse()
+            body = res.read().decode()
+            self.assertEqual(res.status, 200, body)
+            self.assertIn("j-office-hours", body)
+            conn.request("GET", "/")
+            home = conn.getresponse()
+            html = home.read().decode()
+            self.assertEqual(home.status, 200)
+            self.assertIn("j-stack", html)
+            conn.request("GET", "/api/skill/j-office-hours")
+            skill = conn.getresponse()
+            self.assertEqual(skill.status, 200)
+            self.assertIn("When not to use", skill.read().decode())
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
 
 
 if __name__ == "__main__":
