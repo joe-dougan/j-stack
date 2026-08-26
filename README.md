@@ -2,7 +2,7 @@
 
 **Specialists with jobs. Called only when the work needs them.**
 
-j-stack is a personal agent stack: a thin dispatcher plus seventeen playbooks and six isolated subagents. The main agent stays a generalist. Full instructions load only after a task matches a specialist's description.
+j-stack is a personal agent stack: a thin dispatcher plus eighteen playbooks and six isolated subagents. The main agent stays a generalist. Full instructions load only after a task matches a specialist's description. If you only want to talk to one person, that person is `/j-chief` — everyone else reports to them.
 
 Inspired by [Garry Tan's gstack](https://github.com/garrytan/gstack) (role-based virtual team, think → plan → build → review → test → ship) and by skill-pack design like [kstack](https://github.com/kubetail-org/kstack) (scripts that cache bulk results and return summaries so the model does not eat raw CLI dumps).
 
@@ -19,12 +19,13 @@ Playbook points   →  scripts / references / cache files load
 Work would bloat  →  a readonly subagent runs in a fresh window and returns a summary
 ```
 
-A typo fix should invoke **nobody**. A net-new feature can walk `/j-sprint`. Everything in between is one or two specialists, named out loud.
+A typo fix should invoke **nobody**. Want a single operator? `/j-chief`. A net-new feature can walk `/j-sprint`. Everything in between is one or two specialists, named out loud.
 
 ## The team
 
 | Skill | Role | Typical trigger |
 |-------|------|-----------------|
+| `/j-chief` | Chief of Staff | "I only talk to you" — routes the rest |
 | `/j-office-hours` | Product partner | "is this worth building" |
 | `/j-product` | Founder / CEO | scope, cut, 10-star version |
 | `/j-architect` | Eng manager | data flow, failure modes |
@@ -62,7 +63,7 @@ bin/jstack-ui --lan         # same Wi-Fi → iPhone Safari
 
 **iPhone:** Cursor for iOS cloud agents load these skills from GitHub. There is no native j-stack App Store app and Claude Code does not run on iOS. Details: [docs/IOS.md](docs/IOS.md).
 
-**Cursor:** type `/j-office-hours` or describe the work. Dispatcher: `.cursor/rules/j-stack.mdc`.
+**Cursor:** type `/j-chief` if you only want to talk to the operator, or `/j-office-hours` / describe the work. Dispatcher: `.cursor/rules/j-stack.mdc`. Living roster: [`TEAM.md`](TEAM.md).
 
 **Claude Code**, user skills (same slash names as Cursor):
 

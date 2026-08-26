@@ -14,7 +14,7 @@ claude --plugin-dir .
 
 From another repo, paste this into Claude Code:
 
-> Install j-stack for Claude Code: clone or point at the j-stack checkout, run `./setup --host claude`, then add a **j-stack** section to CLAUDE.md that says to use these skills only when the task matches: /j-office-hours, /j-product, /j-architect, /j-design, /j-spec, /j-implement, /j-review, /j-security, /j-qa, /j-investigate, /j-snapshot, /j-ship, /j-docs, /j-learn, /j-retro, /j-careful, /j-sprint. Prefer `bin/jstack-snapshot` over dumping git/test output. Never load all specialists at once.
+> Install j-stack for Claude Code: clone or point at the j-stack checkout, run `./setup --host claude`, then add a **j-stack** section to CLAUDE.md that says to use these skills only when the task matches: /j-chief, /j-office-hours, /j-product, /j-architect, /j-design, /j-spec, /j-implement, /j-review, /j-security, /j-qa, /j-investigate, /j-snapshot, /j-ship, /j-docs, /j-learn, /j-retro, /j-careful, /j-sprint. Prefer `bin/jstack-snapshot` over dumping git/test output. Never load all specialists at once. If the user only talks to one agent, that is /j-chief.
 
 Plugin install (namespaced as `/j-stack:<skill>`):
 
@@ -29,7 +29,7 @@ Or run this checkout in place:
 claude --plugin-dir /path/to/j-stack
 ```
 
-After a plugin install, invoke `/j-stack:j-office-hours`. After `./setup --host claude` (user skills dir), invoke `/j-office-hours`.
+After a plugin install, invoke `/j-stack:j-chief`. After `./setup --host claude` (user skills dir), invoke `/j-chief`.
 
 ## Dispatcher
 
@@ -38,11 +38,13 @@ After a plugin install, invoke `/j-stack:j-office-hours`. After `./setup --host 
 3. A typo fix is you — no specialist.
 4. `/j-sprint` (or `/j-stack:j-sprint`) is the full pipeline, opt-in only.
 5. Isolated subagents: `j-explorer`, `j-architect`, `j-reviewer`, `j-security`, `j-investigator`, `j-qa`.
+6. `/j-chief` is the single front door: the user talks only to the chief; other specialists report back.
 
 ## Skills
 
 | Skill | Role | Use when |
 |-------|------|----------|
+| `/j-chief` | Chief of Staff | Single operator — route the rest of the team |
 | `/j-office-hours` | Product partner | New idea, "is this worth building" |
 | `/j-product` | Founder / CEO | Scope, cut, 10-star version |
 | `/j-architect` | Eng manager | Architecture, data flow, failure modes |

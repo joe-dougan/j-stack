@@ -7,6 +7,7 @@ Do not dump every skill into context. Match the request to one row, invoke that 
 
 | Skill | Role | Use when |
 |-------|------|----------|
+| `/j-chief` | Chief of Staff | Single operator — user only talks to the chief |
 | `/j-office-hours` | Product partner | New idea, "is this worth building" |
 | `/j-product` | Founder / CEO | Scope, cut, find the 10-star version |
 | `/j-architect` | Eng manager | Architecture, data flow, failure modes |

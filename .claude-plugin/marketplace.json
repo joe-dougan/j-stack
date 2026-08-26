@@ -9,7 +9,7 @@
     {
       "name": "j-stack",
       "source": "./",
-      "description": "Seventeen specialists and six isolated subagents for Claude Code. Progressive disclosure: name + description until a task matches."
+      "description": "Eighteen specialists and six isolated subagents for Claude Code. Progressive disclosure: name + description until a task matches. Optional Chief of Staff front door."
     }
   ]
 }

@@ -11,7 +11,7 @@ Cursor’s iPhone/iPad app launches **cloud agents** against a GitHub repo. Skil
 1. Install [Cursor](https://apps.apple.com/app/cursor/id6767085653) (iOS / iPadOS 26+; paid Cursor plan).
 2. Open this repo, or any project where you ran `./setup --project`.
 3. Start a cloud agent.
-4. Type `/j-office-hours` (or describe the work — the thin dispatcher still routes).
+4. Type `/j-chief` if you only want to talk to one operator, or `/j-office-hours` (or describe the work — the thin dispatcher still routes).
 
 Cloud agents read `.agents/skills/`, `.cursor/rules/j-stack.mdc`, and `.cursor/agents/` from the repo. You do not install Python or `bin/jstack-ui` on the phone.
 

@@ -1,9 +1,16 @@
 {
   "name": "j-stack",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "principle": "Specialists exist. The main agent loads them only when the task actually needs them.",
   "sprint": ["think", "plan", "build", "review", "test", "ship", "reflect"],
   "skills": [
+    {
+      "id": "j-chief",
+      "role": "Chief of Staff",
+      "layer": "ops",
+      "invoke": "Single front door. User only talks to the chief. Route every other bot; do not do specialist work. Triggers: chief of staff, I only talk to you, run the team.",
+      "skip": "They named one specialist to address them, or asked for a one-line fix with no operator."
+    },
     {
       "id": "j-office-hours",
       "role": "Product partner",

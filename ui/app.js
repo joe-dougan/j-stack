@@ -1,4 +1,4 @@
-const LAYERS = ["all", "think", "plan", "build", "review", "test", "ship", "reflect", "safety"];
+const LAYERS = ["all", "ops", "think", "plan", "build", "review", "test", "ship", "reflect", "safety"];
 
 const state = {
   catalog: null,
