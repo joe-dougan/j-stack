@@ -8,7 +8,7 @@ Inspired by [Garry Tan's gstack](https://github.com/garrytan/gstack) (role-based
 
 This is **not** a fork. Playbooks are original, smaller, and built around one rule: **context is a budget**.
 
-Works in **Cursor** and **Claude Code**. Open the team as a Grok Bot–style dashboard with `bin/jstack-ui`.
+Works in **Cursor** (desktop and iOS) and **Claude Code**. Open the team as a Grok Bot–style dashboard with `bin/jstack-ui`. On an iPhone, run the specialists in the Cursor app; the dashboard can live on the home screen — see [docs/IOS.md](docs/IOS.md).
 
 ## How it decides who to call
 
@@ -57,7 +57,10 @@ cd j-stack
 ./setup --host claude
 ./setup --project .         # AGENTS.md + CLAUDE.md + project-local .claude/skills
 bin/jstack-ui               # http://127.0.0.1:8765
+bin/jstack-ui --lan         # same Wi-Fi → iPhone Safari
 ```
+
+**iPhone:** Cursor for iOS cloud agents load these skills from GitHub. There is no native j-stack App Store app and Claude Code does not run on iOS. Details: [docs/IOS.md](docs/IOS.md).
 
 **Cursor:** type `/j-office-hours` or describe the work. Dispatcher: `.cursor/rules/j-stack.mdc`.
 
@@ -87,7 +90,7 @@ The dashboard host toggle copies the matching command. Paste it into Cursor or C
 | `bin/jstack-snapshot` | Git + stack + test command as a short summary; full text in `.jstack/cache/` |
 | `bin/jstack-diff-summary` | `--stat` and file list, not the patch |
 | `bin/jstack-validate` | Frontmatter, catalog drift, dispatcher coverage |
-| `bin/jstack-ui` | Grok Bot–style team dashboard (local) |
+| `bin/jstack-ui` | Grok Bot–style team dashboard (local; `--lan` for iPhone Safari) |
 | `python3 scripts/validate-stack.py` | Same validator |
 
 ## Layout
@@ -113,6 +116,7 @@ See [docs/ADDING_A_SPECIALIST.md](docs/ADDING_A_SPECIALIST.md). Short version: n
 - Not 2,000 skills. A large catalog that is never routed is clutter.
 - Not an always-on "you are a CEO + designer + SRE" prompt.
 - Not a browser daemon (gstack's hard part). If you need headed QA, use Cursor's browser tools from `/j-qa`.
+- Not a native iOS app. Specialists run in Cursor for iOS; the roster is a Safari home-screen web app (`bin/jstack-ui --lan`).
 
 ## License
 

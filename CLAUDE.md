@@ -67,6 +67,6 @@ After a plugin install, invoke `/j-stack:j-office-hours`. After `./setup --host 
 |---------|-----|
 | `bin/jstack-snapshot` | Repo health summary |
 | `bin/jstack-diff-summary` | Diff stat, not the patch |
-| `bin/jstack-ui` | Grok Bot–style team dashboard |
+| `bin/jstack-ui` | Grok Bot–style team dashboard (`--lan` for iPhone Safari) |
 
 See [AGENTS.md](AGENTS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -178,6 +178,22 @@ def main() -> int:
     ui_index = ROOT / "ui" / "index.html"
     if not ui_index.is_file():
         errors.append("missing ui/index.html")
+    else:
+        html = ui_index.read_text(encoding="utf-8")
+        for needle in (
+            "apple-mobile-web-app-capable",
+            "manifest.webmanifest",
+            "apple-touch-icon",
+        ):
+            if needle not in html:
+                errors.append(f"ui/index.html missing iOS PWA hint {needle!r}")
+    if not (ROOT / "ui" / "manifest.webmanifest").is_file():
+        errors.append("missing ui/manifest.webmanifest")
+    if not (ROOT / "ui" / "apple-touch-icon.png").is_file():
+        errors.append("missing ui/apple-touch-icon.png")
+    ios_doc = ROOT / "docs" / "IOS.md"
+    if not ios_doc.is_file():
+        errors.append("missing docs/IOS.md")
 
     rule = ROOT / ".cursor" / "rules" / "j-stack.mdc"
     if not rule.is_file():

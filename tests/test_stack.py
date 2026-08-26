@@ -170,13 +170,48 @@ class DashboardTests(unittest.TestCase):
             html = home.read().decode()
             self.assertEqual(home.status, 200)
             self.assertIn("j-stack", html)
+            self.assertIn("apple-mobile-web-app-capable", html)
+            self.assertIn("manifest.webmanifest", html)
             conn.request("GET", "/api/skill/j-office-hours")
             skill = conn.getresponse()
             self.assertEqual(skill.status, 200)
             self.assertIn("When not to use", skill.read().decode())
+            conn.request("GET", "/manifest.webmanifest")
+            manifest = conn.getresponse()
+            self.assertEqual(manifest.status, 200)
+            self.assertIn("standalone", manifest.read().decode())
+            conn.request("GET", "/apple-touch-icon.png")
+            icon = conn.getresponse()
+            png = icon.read()
+            self.assertEqual(icon.status, 200)
+            self.assertTrue(png.startswith(b"\x89PNG"))
         finally:
             httpd.shutdown()
             httpd.server_close()
+
+    def test_lan_bind_flag(self) -> None:
+        sys.path.insert(0, str(ROOT / "ui"))
+        import server as ui_server
+
+        args = ui_server.parse_args(["--lan", "--port", "9001"])
+        self.assertEqual(args.host, "0.0.0.0")
+        self.assertEqual(args.port, 9001)
+        urls = ui_server.public_urls("0.0.0.0", 9001)
+        self.assertTrue(urls[0].startswith("http://127.0.0.1:9001"))
+        loopback = ui_server.public_urls("127.0.0.1", 8765)
+        self.assertEqual(loopback, ["http://127.0.0.1:8765/"])
+
+    def test_help_mentions_iphone(self) -> None:
+        proc = run([sys.executable, str(ROOT / "ui" / "server.py"), "--help"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--lan", proc.stdout)
+        self.assertIn("iPhone", proc.stdout)
+
+    def test_share_fallback_in_ui(self) -> None:
+        js = (ROOT / "ui" / "app.js").read_text()
+        self.assertIn("navigator.share", js)
+        self.assertIn("isLikelyIOS", js)
+        self.assertIn("showCopySheet", js)
 
 
 if __name__ == "__main__":

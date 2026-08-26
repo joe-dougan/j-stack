@@ -31,6 +31,7 @@ See [harness/AGENTS.section.md](harness/AGENTS.section.md) or `catalog.json`.
 | `bin/jstack-diff-summary` | Diff stat + file list, not the patch |
 | `bin/jstack-validate` | Check skill/subagent frontmatter and catalog drift |
 | `./setup` | Install skills into Cursor / Claude Code / Codex |
+| `bin/jstack-ui` | Team dashboard; `--lan` for iPhone Safari / home screen |
 
 ## Conventions
 
